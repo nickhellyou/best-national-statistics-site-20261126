@@ -27,12 +27,11 @@ function yearSelect(id, selected) {
   return `<select id="${id}" class="select" aria-label="Pilih tahun">${yearOptions(selected)}</select>`;
 }
 
-// Blok banding dua tahun: tabel indikator + selisih.
-function compareYearsBlock(idA, idB, rows, note) {
-  const a = Number(document.getElementById(idA)?.value ?? rows._a);
-  const b = Number(document.getElementById(idB)?.value ?? rows._b);
+// Blok banding dua tahun: tabel indikator + selisih. a dan b adalah tahunnya,
+// list adalah array {label, value(tahun), fmt}.
+function compareYearsBlock(a, b, list, note) {
   let trs = '';
-  for (const r of rows.list) {
+  for (const r of list) {
     const va = r.value(a), vb = r.value(b);
     const d = vb - va;
     const dp = va !== 0 ? (d / Math.abs(va)) * 100 : 0;
@@ -42,17 +41,17 @@ function compareYearsBlock(idA, idB, rows, note) {
   return `<div class="compare">
 <h3>Bandingkan tahun ke tahun</h3>
 <div class="compare-controls">
-<label>Tahun A ${yearSelect(idA, a)}</label>
-<label>Tahun B ${yearSelect(idB, b)}</label>
+<label>Tahun A ${yearSelect('cmp-a', a)}</label>
+<label>Tahun B ${yearSelect('cmp-b', b)}</label>
 </div>
 <table class="tbl"><thead><tr><th>Indikator</th><th>${a}</th><th>${b}</th><th>Selisih B − A</th></tr></thead>
 <tbody>${trs}</tbody></table>
 <p class="source">${note}</p></div>`;
 }
 
-function bindCompare(idA, idB, rerender) {
-  document.getElementById(idA).addEventListener('change', rerender);
-  document.getElementById(idB).addEventListener('change', rerender);
+function bindCompare(scope, rerender) {
+  scope.querySelector('#cmp-a').addEventListener('change', rerender);
+  scope.querySelector('#cmp-b').addEventListener('change', rerender);
 }
 
 export function renderHome() {
@@ -106,17 +105,14 @@ ${kpi('Penduduk 2015', '255,46 jt', 'Awal seri')}
 <section class="panel"><h2>Struktur umur 2024</h2>${donutChart({ parts: AGE_2024.map((a) => ({ label: a.kelompok, value: a.nilai })), colors: [PALETTE.teal, PALETTE.blue, PALETTE.indigo, PALETTE.amber, PALETTE.rose], center: '68,5%', id: 'pd-donut' })}${source('BPS 2024. Usia kerja (15-64 tahun) 68,5 persen dari penduduk.')}</section>
 <section class="panel"><h2>Lima provinsi berpenduduk terbanyak 2024</h2>${hbarChart({ labels: TOP_PROVINCES.map((p) => p.provinsi), values: TOP_PROVINCES.map((p) => p.nilai), unit: 'jt', color: PALETTE.tealDark, height: 220, id: 'pd-top' })}${source(SOURCES.provinsi)}</section>
 <div id="pd-compare"></div>`;
-    document.getElementById('pd-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
-    const cmp = document.getElementById('pd-compare');
-    cmp.innerHTML = compareYearsBlock('pd-a', 'pd-b', {
-      _a: state.a, _b: state.b,
-      list: [
-        { label: 'Penduduk (juta jiwa)', value: (y) => POPULATION[YEARS.indexOf(y)], fmt: (v) => fmtID(v, 2) },
-        { label: 'Pertumbuhan penduduk (%/tahun)', value: (y) => pertumbuhanPenduduk(y) ?? 0, fmt: (v) => fmtID(v, 2) + '%' },
-      ],
-    }, 'Pertumbuhan dihitung dari seri penduduk BPS pertengahan tahun.');
-    const rerender = () => { state.a = Number(document.getElementById('pd-a').value); state.b = Number(document.getElementById('pd-b').value); draw(); };
-    bindCompare('pd-a', 'pd-b', rerender);
+    root.querySelector('#pd-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
+    const cmp = root.querySelector('#pd-compare');
+    cmp.innerHTML = compareYearsBlock(state.a, state.b, [
+      { label: 'Penduduk (juta jiwa)', value: (y) => POPULATION[YEARS.indexOf(y)], fmt: (v) => fmtID(v, 2) },
+      { label: 'Pertumbuhan penduduk (%/tahun)', value: (y) => pertumbuhanPenduduk(y) ?? 0, fmt: (v) => fmtID(v, 2) + '%' },
+    ], 'Pertumbuhan dihitung dari seri penduduk BPS pertengahan tahun.');
+    const rerender = () => { state.a = Number(root.querySelector('#cmp-a').value); state.b = Number(root.querySelector('#cmp-b').value); draw(); };
+    bindCompare(cmp, rerender);
   }
   draw();
   return root;
@@ -151,19 +147,16 @@ ${kpi('Impor', 'US$' + fmtID(TRADE_2024.impor, 2) + ' M', 'BPS 2024')}
 ${kpi('Surplus', 'US$' + fmtID(TRADE_2024.surplus, 2) + ' M', 'Ekspor dikurangi impor')}
 </div>${source(SOURCES.dagang)}</section>
 <div id="ek-compare"></div>`;
-    document.getElementById('ek-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
+    root.querySelector('#ek-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
     root.querySelectorAll('.toggle').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; draw(); }));
-    const cmp = document.getElementById('ek-compare');
-    cmp.innerHTML = compareYearsBlock('ek-a', 'ek-b', {
-      _a: state.a, _b: state.b,
-      list: [
-        { label: 'PDB (Rp triliun)', value: (y) => GDP[YEARS.indexOf(y)], fmt: (v) => fmtInt(v) },
-        { label: 'Pertumbuhan PDB (% y-on-y)', value: (y) => GROWTH[YEARS.indexOf(y)], fmt: (v) => fmtID(v, 2) + '%' },
-        { label: 'PDB per kapita (Rp juta)', value: (y) => perCapita(y), fmt: (v) => fmtID(v, 1) },
-      ],
-    }, 'PDB per kapita dihitung dari PDB harga berlaku dibagi penduduk pertengahan tahun.');
-    const rerender = () => { state.a = Number(document.getElementById('ek-a').value); state.b = Number(document.getElementById('ek-b').value); draw(); };
-    bindCompare('ek-a', 'ek-b', rerender);
+    const cmp = root.querySelector('#ek-compare');
+    cmp.innerHTML = compareYearsBlock(state.a, state.b, [
+      { label: 'PDB (Rp triliun)', value: (y) => GDP[YEARS.indexOf(y)], fmt: (v) => fmtInt(v) },
+      { label: 'Pertumbuhan PDB (% y-on-y)', value: (y) => GROWTH[YEARS.indexOf(y)], fmt: (v) => fmtID(v, 2) + '%' },
+      { label: 'PDB per kapita (Rp juta)', value: (y) => perCapita(y), fmt: (v) => fmtID(v, 1) },
+    ], 'PDB per kapita dihitung dari PDB harga berlaku dibagi penduduk pertengahan tahun.');
+    const rerender = () => { state.a = Number(root.querySelector('#cmp-a').value); state.b = Number(root.querySelector('#cmp-b').value); draw(); };
+    bindCompare(cmp, rerender);
   }
   draw();
   return root;
@@ -203,7 +196,7 @@ ${kpi('Menganggur Agu 2024', fmtID(LABOUR_2024.menganggur, 2) + ' jt', 'BPS, Sak
 </div>
 <section class="panel"><h2>Tingkat Pengangguran Terbuka 2015-2024 (persen, Agustus)</h2>${lineChart({ labels: YEARS.map(String), values: TPT, unit: 'persen', color: PALETTE.rose, id: 'kj-line' })}${source(SOURCES.tpt + '. Lonjakan 2020 (7,07%) adalah dampak pandemi COVID-19.')}</section>
 <section class="panel"><h2>Lapangan pekerjaan utama Agustus 2024 (persen dari yang bekerja)</h2>${hbarChart({ labels: JOBS_BY_SECTOR.map((s) => s.sektor), values: JOBS_BY_SECTOR.map((s) => s.nilai), unit: 'persen', color: PALETTE.green, height: 260, id: 'kj-sector' })}${source('BPS, Sakernas Agustus 2024.')}</section>`;
-    document.getElementById('kj-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
+    root.querySelector('#kj-year').addEventListener('change', (e) => { state.year = Number(e.target.value); draw(); });
   }
   draw();
   return root;
@@ -276,30 +269,30 @@ ${kpi('Provinsi ditampilkan', '20 provinsi', 'dari 38 provinsi di Indonesia')}
 <div id="da-table">${tableHTML()}</div>
 ${source(SOURCES.provinsi + '. Kepadatan = penduduk dibagi luas wilayah; pangsa = penduduk provinsi dibagi 281,60 juta.')}</section>
 <div id="da-compare">${compareHTML()}</div>`;
-    renderMap(document.getElementById('da-map'), (id) => {
+    renderMap(root.querySelector('#da-map'), (id) => {
       if (!state.cmpA || state.cmpA === id) state.cmpA = id;
       else if (state.cmpB === id) state.cmpA = id;
       else state.cmpB = id;
       state.picked = id;
       draw(true);
     });
-    document.getElementById('da-reset').addEventListener('click', () => { state.picked = null; state.q = ''; draw(true); });
-    const search = document.getElementById('da-search');
+    root.querySelector('#da-reset').addEventListener('click', () => { state.picked = null; state.q = ''; draw(true); });
+    const search = root.querySelector('#da-search');
     search.addEventListener('input', () => {
       state.q = search.value.trim().toLowerCase();
-      document.getElementById('da-table').innerHTML = tableHTML();
+      root.querySelector('#da-table').innerHTML = tableHTML();
       bindTable();
     });
     bindTable();
-    document.getElementById('da-cmp-a').addEventListener('change', (e) => { state.cmpA = e.target.value; draw(true); });
-    document.getElementById('da-cmp-b').addEventListener('change', (e) => { state.cmpB = e.target.value; draw(true); });
+    root.querySelector('#da-cmp-a').addEventListener('change', (e) => { state.cmpA = e.target.value; draw(true); });
+    root.querySelector('#da-cmp-b').addEventListener('change', (e) => { state.cmpB = e.target.value; draw(true); });
   }
   function bindTable() {
     root.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
       const key = th.dataset.sort;
       if (state.sort === key) state.dir *= -1;
       else { state.sort = key; state.dir = key === 'nama' ? 1 : -1; }
-      document.getElementById('da-table').innerHTML = tableHTML();
+      root.querySelector('#da-table').innerHTML = tableHTML();
       bindTable();
     }));
   }

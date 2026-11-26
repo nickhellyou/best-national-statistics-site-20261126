@@ -17,7 +17,6 @@ export const MAP_SHAPES = [
   { id: 'sumsel', points: '216,196 226,160 266,170 300,200 286,240 236,236', label: [256, 206] },
   { id: 'lampung', points: '286,240 300,200 330,220 326,260 296,276', label: [308, 240] },
   { id: 'banten', points: '344,302 384,296 394,320 374,338 350,332', label: [368, 320] },
-  { id: 'dki', points: '394,298 412,298 414,316 396,320', label: [404, 288] },
   { id: 'jabar', points: '394,300 470,295 480,320 460,338 400,336 394,320', label: [436, 320] },
   { id: 'jateng', points: '480,295 556,295 561,322 546,338 486,336 480,320', label: [520, 320] },
   { id: 'diy', points: '546,326 560,326 562,340 548,342', label: [554, 356] },
@@ -30,6 +29,8 @@ export const MAP_SHAPES = [
   { id: 'kalsel', points: '546,170 600,186 640,156 662,190 620,216 566,206', label: [600, 196] },
   { id: 'sulteng', points: '800,150 850,140 871,175 840,206 805,190', label: [836, 174] },
   { id: 'sulsel', points: '805,190 840,206 861,240 830,276 795,260 790,220', label: [822, 240] },
+  // DKI terakhir: digambar paling atas supaya poligon kecilnya tetap bisa diklik.
+  { id: 'dki', points: '394,298 412,298 414,316 396,320', label: [404, 288] },
 ];
 
 // Wilayah lain (tanpa data 20 besar): bentuk abu-abu supaya peta utuh.
